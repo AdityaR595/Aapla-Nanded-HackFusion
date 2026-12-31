@@ -1,0 +1,154 @@
+# Production: only the Caddy edge publishes ports. No public database, broker or API port.
+x-api: &api-base
+  build: ./backend
+  env_file: ./backend/.env
+  environment:
+    APP_ENV: production
+    LOCAL_PREVIEW: "false"
+    OTP_TEST_MODE: "false"
+    GRIEVANCE_DATA_DIR: ""
+    AUTH_PROVIDER: supabase
+    EXPORT_DEMO_TRACES: "false"
+    PUBLIC_DEMO_TRACES: "false"
+    LANGSMITH_TRACING: "false"
+    LANGCHAIN_TRACING_V2: "false"
+    PROXY_IPS: 172.30.91.2
+  restart: unless-stopped
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: ["/tmp:rw,nosuid,nodev,size=256m"]
+  volumes:
+    - "${APPROVED_DATA_HOST_DIR:-./deployment/approved-data}:/approved-knowledge:ro"
+    - evidence:/evidence
+  logging: &logs
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+services:
+  gateway:
+    image: caddy:2.10-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?set PUBLIC_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./deployment/Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls-data:/data
+      - tls-config:/config
+    networks:
+      ingress: {}
+      edge: {ipv4_address: 172.30.90.2}
+    depends_on:
+      web: {condition: service_healthy}
+    restart: unless-stopped
+    logging: *logs
+  web:
+    build: ./frontend
+    networks:
+      edge: {ipv4_address: 172.30.90.3}
+      appnet: {ipv4_address: 172.30.91.2}
+    volumes:
+      - ./tiles:/usr/share/nginx/html/local-tiles:ro
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    logging: *logs
+    security_opt: ["no-new-privileges:true"]
+  migrations:
+    <<: *api-base
+    restart: "no"
+    command: ["sh", "-c", "python -m alembic upgrade head && python -c 'from app.services.bootstrap import init_and_seed_db; init_and_seed_db()'"]
+    networks: [private]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  api:
+    <<: *api-base
+    networks:
+      appnet: {ipv4_address: 172.30.91.3}
+      private: {}
+      egress: {}
+    depends_on:
+      migrations: {condition: service_completed_successfully}
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+    command: ["sh","-c","exec gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w ${API_WORKERS:-2} -b 0.0.0.0:8000 --forwarded-allow-ips=172.30.91.2 --timeout 120 --graceful-timeout 30 --access-logfile /dev/null"]
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}
+      POSTGRES_DB: nanded
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./deployment/db-init:/docker-entrypoint-initdb.d:ro
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=$$POSTGRES_APP_PASSWORD psql -h 127.0.0.1 -U nanded_app -d nanded -tAc 'SELECT 1' | grep -q 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    logging: *logs
+  redis:
+    image: valkey/valkey:8
+    environment: {REDIS_PASSWORD: "${REDIS_PASSWORD:?set REDIS_PASSWORD}"}
+    command: ["sh","-c","exec valkey-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --maxmemory 256mb --maxmemory-policy noeviction"]
+    volumes: [cache:/data]
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL","REDISCLI_AUTH=$$REDIS_PASSWORD valkey-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *logs
+  worker:
+    <<: *api-base
+    networks: [private, egress]
+    depends_on:
+      api: {condition: service_healthy}
+    command: ["celery","-A","app.tasks:celery","worker","--loglevel=INFO","--concurrency=2"]
+  scheduler:
+    <<: *api-base
+    networks: [private]
+    depends_on:
+      api: {condition: service_healthy}
+    command: ["celery","-A","app.tasks:celery","beat","--loglevel=INFO","--schedule=/tmp/celerybeat-schedule"]
+  ollama:
+    image: ollama/ollama:0.5.7
+    profiles: [llm]
+    networks: [private]
+    volumes: [models:/root/.ollama]
+    restart: unless-stopped
+    logging: *logs
+networks:
+  ingress: {}
+  edge:
+    internal: true
+    ipam: {config: [{subnet: 172.30.90.0/24}]}
+  appnet:
+    internal: true
+    ipam: {config: [{subnet: 172.30.91.0/24}]}
+  private: {internal: true}
+  egress: {}
+volumes:
+  pg: {}
+  cache: {}
+  evidence: {}
+  models: {}
+  tls-data: {}
+  tls-config: {}

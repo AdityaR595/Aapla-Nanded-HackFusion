@@ -1,0 +1,43 @@
+from playwright.sync_api import sync_playwright
+import re, os
+# Run only against an isolated, fresh localhost preview, never a live district service.
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--disable-gpu'])
+    ctx=browser.new_context(viewport={'width':1440,'height':1050})
+    page=ctx.new_page()
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    page.on("dialog",lambda d:d.accept())
+    def login(label,role):
+        page.goto('http://127.0.0.1:5173/preview',wait_until='domcontentloaded')
+        page.get_by_role('button',name=label,exact=True).click(timeout=20000)
+        page.wait_for_url('**/'+role,timeout=15000)
+        print(role,'role rendered',flush=True)
+    login('Citizen','citizen')
+    page.locator('textarea').first.fill('A pothole has developed near Lahan and two-wheelers are swerving around it.')
+    page.locator('select').filter(has=page.locator('option[value="Ardhapur"]')).select_option('Ardhapur')
+    page.locator('.leaflet-container').first.click(position={'x':180,'y':140})
+    page.get_by_role('button',name='Run 6-Agent AI Analysis & Generate Draft').click()
+    page.get_by_text('Human-in-the-Loop Confirmation',exact=True).wait_for(timeout=20000)
+    page.get_by_text('Historical SLA estimate:',exact=False).wait_for(timeout=10000)
+    page.get_by_role('region',name='Historical precedents').wait_for(timeout=10000)
+    print('Citizen draft shows cited historical precedent and forecast',flush=True)
+    page.get_by_role('button',name='Confirm & Submit Grievance').click()
+    page.get_by_text(re.compile('NIV-[A-F0-9]{15,}')).first.wait_for(timeout=15000)
+    print('Citizen filed grievance with reference',flush=True)
+    login('Department Officer','officer')
+    page.get_by_role('button',name='Department GIS Map').click()
+    page.locator('.leaflet-container').first.wait_for(timeout=15000)
+    print('Officer map rendered',flush=True)
+    login('Field Worker','worker')
+    page.locator('.leaflet-container').first.wait_for(timeout=15000)
+    print('Worker map rendered',flush=True)
+    login('Administrator','admin')
+    page.locator('.leaflet-container').first.wait_for(timeout=15000)
+    page.get_by_role('button',name='Agent Playground',exact=True).click()
+    page.get_by_role('button',name='Inspect intelligence models').click()
+    page.get_by_text('eligible indexed precedent vectors',exact=False).wait_for(timeout=15000)
+    print('Admin live model status rendered',flush=True)
+    print('JavaScript page errors:',errors,flush=True)
+    assert not errors
+    browser.close()

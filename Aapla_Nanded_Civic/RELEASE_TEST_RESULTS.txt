@@ -1,0 +1,25 @@
+Milestone 6 test evidence (2026-12-29)
+Base: Aapla_Nanded_Milestone_5_3.zip
+Base SHA-256: 157e701fae7b25c93c59307c4afd8897510ce1ce8713ec44a50282d66ea4d102
+Backend: python -m pytest -q
+............................s.......................s                    [100%]
+=============================== warnings summary ===============================
+../../../../../../tmp/aapla6-venv/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556
+  /tmp/aapla6-venv/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+    warnings.warn(depr_msg, FutureWarning)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+51 passed, 2 skipped, 1 warning in 10.04s
+
+Frontend: npm run build
+dist/assets/noto-sans-devanagari-devanagari-400-normal-C3l858Lb.woff    67.80 kB
+dist/assets/index-CZoGcJbG.css                                         109.92 kB │ gzip:  39.92 kB
+dist/assets/maps-CFvAxg-x.js                                           155.07 kB │ gzip:  45.35 kB
+dist/assets/index-BN1EnhAl.js                                          176.00 kB │ gzip:  43.18 kB
+dist/assets/framework-DV0jtkXE.js                                      182.51 kB │ gzip:  60.18 kB
+dist/assets/charts-MKKLlTP9.js                                         407.44 kB │ gzip: 111.23 kB
+✓ built in 5.52s
+
+Supabase and MSG91 transport mocked during tests; no accessible live Supabase projects returned.
+PostgreSQL integration tests skipped without disposable PostgreSQL; no live browser/provider test.
+No credentials, database files, dependencies or test evidence images packaged.

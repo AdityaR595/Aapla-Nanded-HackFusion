@@ -1,0 +1,13 @@
+.env
+*.db
+**/__pycache__
+.pytest_cache
+tests
+
+.venv
+
+datasets/
+*.db*
+private-evidence/
+preview-evidence/
+.env.*

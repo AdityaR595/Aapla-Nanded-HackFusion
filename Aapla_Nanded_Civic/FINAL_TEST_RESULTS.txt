@@ -1,0 +1,23 @@
+Final verification — 2026-12-29
+
+Executed: clean npm ci, Vite production build (2,071 modules).
+Result: succeeded after fixing one CSV-escaping syntax error.
+Executed: Python 3.12 backend suite using SQLite disposable test DB.
+Result: 64 passed, 2 skipped, 1 dependency deprecation warning; 11.64 seconds.
+The suite includes original workflows, database migration, role permissions,
+policy and sensitive case safeguards, duplicate grouping, predictive SLA,
+action outbox and delivery contracts, Supabase/MSG91 mocked contracts,
+regional voice mocked contracts, RAG approved data gate, evidence,
+privacy ownership/review, body size limit, and map source checks.
+Executed: Bash syntax checks for deployment, backup, preview.
+Executed: isolated secret generation and intentionally incomplete full
+preflight. Result: deployment blocked correctly.
+No actual credentials or real citizen data used in testing.
+
+Not executed: both PostgreSQL-specific concurrency tests (2 skipped); live Redis;
+Docker / TLS deployment smoke test (Docker unavailable); live browser
+UI (Chromium executable missing); load/soak, penetration testing;
+live Supabase OTP/MSG91/Sarvam/Langfuse/SMTP/WhatsApp/n8n/map calls;
+DigiLocker official partner acceptance; backup recovery rehearsal.
+The CI workflow is supplied but has not been executed in GitHub Actions.
+Production configuration and actual district approval are still required.

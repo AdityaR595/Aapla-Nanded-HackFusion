@@ -1,0 +1,51 @@
+# Loopback-only Supabase OTP acceptance environment. Never expose this publicly.
+# Use with docker-compose.yml, project name aapla-staging.
+x-staging: &staging
+  APP_ENV: development
+  LOCAL_PREVIEW: "false"
+  OTP_TEST_MODE: "true"
+  AUTH_PROVIDER: supabase
+  SMS_DELIVERY: supabase_native
+  GRIEVANCE_DATA_DIR: /app/datasets
+  CORS_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+  DIGILOCKER_MODE: sandbox
+  ATTACHMENT_STORAGE: local
+  ATTACHMENT_LOCAL_DIR: /evidence
+  APPROVED_DATA_DIR: ""
+  APPROVED_MODEL_VALIDATED: "false"
+  APPROVED_JURISDICTIONS_JSON: '["Nanded","Ardhapur","Mudkhed","Bhokar","Biloli","Degloor","Kandhar","Loha","Naigaon","Hadgaon","Kinwat","Mahur","Dharmabad","Umri","Himayatnagar","Mukhed"]'
+  NOTIFICATION_EMAIL_URL: ""
+  NOTIFICATION_WHATSAPP_URL: ""
+  NOTIFICATION_WEBHOOK_URL: ""
+  EXPORT_PRIVATE_TRACES: "false"
+
+services:
+  # Do not start the public-facing TLS gateway in the local demo.
+  gateway:
+    profiles: ["do-not-enable-on-local-staging"]
+    ports: !reset []
+  api:
+    environment:
+      <<: *staging
+    volumes:
+      - ./backend/datasets:/app/datasets:ro
+  migrations:
+    environment:
+      <<: *staging
+    volumes:
+      - ./backend/datasets:/app/datasets:ro
+  worker:
+    environment:
+      <<: *staging
+    volumes:
+      - ./backend/datasets:/app/datasets:ro
+  scheduler:
+    environment:
+      <<: *staging
+    volumes:
+      - ./backend/datasets:/app/datasets:ro
+  web:
+    networks:
+      ingress: {}
+    ports:
+      - "127.0.0.1:8080:8080"

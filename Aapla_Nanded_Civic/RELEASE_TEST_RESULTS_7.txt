@@ -1,0 +1,25 @@
+AAPLA NANDED — MILESTONE 7.1–7.5 CANDIDATE
+Baseline: Aapla_Nanded_Milestone_6_Production_Candidate.zip
+Base SHA256: 95ca1a0a3aa6551911619cb665f88fd32a99dc8c3ab53fc4ef65676ed35bd56a
+
+Final backend regression: 59 passed, 2 skipped, 1 warning (12.29s).
+Skipped tests require PostgreSQL row locks/concurrent checkpoint execution.
+Toolchain: Python 3.12, locked requirements, SQLite disposable test databases.
+Warning: scikit-learn future deprecation of LogisticRegression C parameter.
+New provider tests use mocked HTTPS responses; voice consent and all three
+language codes, LLM schema refusal/fallback/redaction, signed relay and tamper
+rejection, approved snapshot import/source separation/fingerprint rejection,
+public trace restrictions. Existing lifecycle, privacy, auth, grouping,
+forecast, workflow, and action-engine regression tests passed.
+Alembic schema check and legacy migration upgrade/downgrade tests passed.
+Frontend npm ci + npm run build succeeded (6.20s final build).
+Local preview API startup after migration and /ready HTTP 200 verified.
+Browser walkthrough attempted, not completed: Chromium executable absent
+(/usr/bin/chromium points to missing /usr/lib/chromium/chromium).
+No claim of browser walkthrough success or pixel-equivalence for this release.
+Not verified: actual external Sarvam LLM/ASR, Langfuse hosted trace/public URL,
+SMTP/MSG91 WhatsApp/n8n provider delivery, live Supabase/MSG91 SMS OTP,
+production PostgreSQL concurrency/pgvector and deployment/load testing.
+No real credentials, citizen accounts, operational cases or databases packaged.
+Three synthetic competition CSVs retained byte-for-byte for preview/test only.
+Optional district approved history is not supplied.

@@ -1,0 +1,46 @@
+Aapla Nanded OTP-ready release — verification, 2026-12-29
+
+Primary source: final production release candidate previously delivered.
+Isolated test phone: reserved fictional +12025550101. No real numbers or citizen data used.
+
+LIVE SUPABASE (connected test project)
+- GET /auth/v1/settings: 200; phone provider enabled.
+- POST /auth/v1/otp: 200.
+- POST /auth/v1/verify: 200.
+- GET /auth/v1/user: 200; matching confirmed phone and subject.
+- POST /auth/v1/logout?scope=local: 204.
+- Full application test with FastAPI TestClient, actual Supabase transport, a temporary SQLite
+  database with real Alembic migrations, synthetic CSVs, and disposable local security store:
+  - capabilities 200
+  - phone registration challenge 202
+  - OTP verification 200; citizen account and app-issued session
+  - authenticated /me 200; citizen access to staff directory 403
+  - logout 200; old session /me 401
+  - returning citizen phone login challenge 200
+  - returning OTP verification 200; citizen session and /me 200
+  - final logout 200
+  Test code was already configured at Supabase; no application bypass or fixed
+  OTP secret is packaged. Actual SMS delivery was NOT exercised.
+
+REGRESSION
+- Python 3.12, pinned backend requirements, full pytest suite:
+  67 passed, 2 skipped, 1 scikit-learn deprecation warning.
+  Tests cover invalid number, underage, invalid locality, wrong OTP, OTP replay,
+  duplicate registration, staff-role rejection, citizen-only mode, session
+  revocation on logout and mode change, production fail-closed test mode,
+  plus existing mocked staff invitation, MFA and role policies.
+- npm ci; Vite production build completed successfully (2071 modules).
+- Fresh and upgrade staging installer tested in disposable directories; original
+  credentials preserved, files private (0600). No production credentials packaged.
+- Parsed Compose YAML including staging reset; checked static gateway/web/API IPs,
+  Valkey auth health check, loopback-only web port, staging-only test flag.
+- ZIP contents and integrity checks performed before delivery.
+
+NOT VERIFIED HERE
+- Docker runtime or browser UI click-through: no Docker daemon in this environment.
+  The user's existing Mac installation had healthy staging services before this update.
+- The 2 PostgreSQL-specific concurrency tests, live Valkey, real SMS delivery,
+  live staff OTP and MFA delivery/enrollment, production provider region and
+  district approvals, real public TLS deployment, load/soak and penetration tests.
+- This is an OTP-ready local staging release, not a production approval or
+  claim that all external services are configured.
